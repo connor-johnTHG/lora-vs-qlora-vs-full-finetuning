@@ -4,22 +4,46 @@ Cam Petrey and Connor Johnson, CS 445
 
 ## What this project is
 
-We're comparing three ways to fine-tune a small language model: full fine-tuning, LoRA, and QLoRA. We train each one on math word problems from GSM8K and check three things:
+We're comparing full fine-tuning, LoRA, and QLoRA on the same math word problems from GSM8K. We want to see how much each method improves the model at math, how much of its performance it keeps on other tasks, and how much GPU memory it takes to train.
 
-- How much better it gets at math (GSM8K test accuracy)
-- How much it forgets (HellaSwag, ARC-Easy, and WinoGrande scores before and after training)
-- How much GPU memory it uses during training
+The idea comes from Biderman et al. (2024), who found that LoRA improved less on the training domain than full fine-tuning but held up better on other tasks. We want to see if that holds for a smaller model and where QLoRA fits in. [LoRA Learns Less and Forgets Less](https://arxiv.org/abs/2405.09673)
 
-We're basing this on "LoRA Learns Less and Forgets Less" (Biderman et al., 2024), which found that LoRA learns less than full fine-tuning but also forgets less. We want to see if that holds for a smaller model and where QLoRA fits in.
+Right now, we can run the base `Qwen/Qwen2.5-0.5B` model on GSM8K, ARC-Easy, HellaSwag, and WinoGrande. Those scores give us something to compare against once we fine-tune it.
 
-## How to run it
+## Set up on the GPU server
 
-Install the requirements:
+From the project folder on the server, make a virtual environment so the scripts and pip use the same Python. Use `nvidia-smi` to check which GPU and NVIDIA driver the server gives you.
 
-    pip install -r requirements.txt
+```bash
+nvidia-smi
+python3 -m venv .venv
+source .venv/bin/activate
+```
 
-Download GSM8K and print some stats about it:
+With the environment active, install PyTorch using the Linux, Pip, and CUDA options in the official selector. Pick a CUDA build supported by the server's NVIDIA driver. Then install the rest of the project packages. [PyTorch install selector](https://pytorch.org/get-started/locally/)
 
-    python explore_data.py
+```bash
+python -m pip install -r requirements.txt
+python -c 'import torch; print("PyTorch CUDA build:", torch.version.cuda); print("GPU available:", torch.cuda.is_available())'
+```
 
-Training and evaluation code is coming next.
+Run the check where you'll run the model. It should print `GPU available: True`. If the CUDA build prints `None`, check that you picked a CUDA build of PyTorch. If a CUDA version prints but GPU availability is `False`, run `nvidia-smi` there to check whether the session can see the GPU. Run `source .venv/bin/activate` again when you open a new shell or start a GPU job.
+
+## Run the base model
+
+```bash
+python gsm8k_run_on_bare_model.py
+python arc-easy_run_on_bare_model.py
+python hellaswag_run_on_bare_model.py
+python winogrande_run_on_bare_model.py
+```
+
+- **GSM8K** uses the test split in `splits/` and grades the final number in the model's answer. It defaults to 16-bit. To run it in 4-bit, set `LOAD_4BIT = True` and `RUN_NAME = "base_4bit"` at the top of the script.
+- **ARC-Easy** uses its test split and asks the model to choose an answer to a science question.
+- **HellaSwag** and **WinoGrande** use their labeled validation splits. HellaSwag asks the model to pick the best ending, and WinoGrande asks it to pick what fills a blank.
+
+ARC-Easy, HellaSwag, and WinoGrande each run in both 16-bit and 4-bit. All four scripts save one prediction per line in a `.jsonl` file and an accuracy summary in a `_summary.json` file under `results/`. The three multiple-choice scripts also record peak GPU memory in their summaries.
+
+Set `LIMIT = 10` at the top of a script for a quick check. For a limited GSM8K run, also give `RUN_NAME` a new value like `"base_smoke"` so it saves to a different file from the full run.
+
+To look at the datasets before running the model, use `python explore_data.py`. To rebuild the GSM8K splits, use `python prepare_data.py`.

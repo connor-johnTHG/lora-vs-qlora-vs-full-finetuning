@@ -1,1 +1,8 @@
+# Pick the CUDA build of PyTorch for your server using the README.
+torch>=2.4
 datasets
+transformers>=4.57.1
+
+# Transformers uses these to put the model on the GPU and load 4-bit weights.
+accelerate
+bitsandbytes
