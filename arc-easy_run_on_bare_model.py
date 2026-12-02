@@ -30,7 +30,9 @@ def run_baseline(tokenizer, choice_token_ids, problems, split, weight_bits, devi
             bnb_4bit_compute_dtype=torch.bfloat16,
         )
 
-    # Prepare/reset pytorch CUDA information
+    # Start CUDA so PyTorch can track memory on the GPU
+    torch.cuda.init()
+    # Clear cached GPU memory and reset the peak before loading the model
     torch.cuda.empty_cache()
     torch.cuda.reset_peak_memory_stats(device)
     # Load and store the model 
