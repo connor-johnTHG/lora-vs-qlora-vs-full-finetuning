@@ -1,0 +1,13 @@
+{
+  "run": "base_4bit",
+  "model": "Qwen/Qwen2.5-0.5B",
+  "split": "test",
+  "weight_bits": 4,
+  "compute_dtype": "bfloat16",
+  "correct": 1658,
+  "total": 2376,
+  "accuracy": 0.6978114478114478,
+  "gpu_name": "NVIDIA RTX A2000 12GB",
+  "peak_gpu_memory_allocated_mib": 473.55078125,
+  "peak_gpu_memory_reserved_mib": 992.0
+}
