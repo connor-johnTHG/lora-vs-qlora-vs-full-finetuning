@@ -35,7 +35,7 @@ def run_baseline(tokenizer, choice_token_ids, problems, split, weight_bits, devi
     # Clear cached GPU memory and reset the peak before loading the model
     torch.cuda.empty_cache()
     torch.cuda.reset_peak_memory_stats(device)
-    # Load and store the model 
+    # Load and store the model
     model = AutoModelForCausalLM.from_pretrained(MODEL_NAME, **model_options).eval()
 
     # Questions results + correct counter
@@ -99,7 +99,7 @@ def run_baseline(tokenizer, choice_token_ids, problems, split, weight_bits, devi
         "peak_gpu_memory_reserved_mib": peak_reserved,
     }
 
-    # Write the file and print the results 
+    # Write the file and print the results
     RESULTS_DIR.mkdir(exist_ok=True)
     output_name = f"arc_easy_{run_name}_{split}"
     if limited:
