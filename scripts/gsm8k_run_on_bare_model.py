@@ -57,14 +57,14 @@ for i, p in enumerate(problems):
         print(answer.split("Question")[0].strip())
         print("PRED:", pred, "GOLD:", gold)
 
-# print the accuracy of the model 
+# print the accuracy of the model
 print(f"\nAccuracy: {correct}/{len(problems)} = {correct / len(problems):.3f}")
 
 # save every answer, and a summary with the accuracy
-with open(f"results/gsm8k_{RUN_NAME}_{SPLIT}.jsonl", "w") as f:
+with open(f"results/gsm8k/gsm8k_{RUN_NAME}_{SPLIT}.jsonl", "w") as f:
     for r in results:
         f.write(json.dumps(r) + "\n")
 
-with open(f"results/gsm8k_{RUN_NAME}_{SPLIT}_summary.json", "w") as f:
+with open(f"results/gsm8k/gsm8k_{RUN_NAME}_{SPLIT}_summary.json", "w") as f:
     json.dump({"run": RUN_NAME, "split": SPLIT, "correct": correct,
                "total": len(problems), "accuracy": correct / len(problems)}, f, indent=2)

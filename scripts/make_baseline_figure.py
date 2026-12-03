@@ -6,8 +6,8 @@ import matplotlib.pyplot as plt
 
 # ----- Where each baseline's results live -----
 # GSM8K comes from our own script; the other three come from lm-eval.
-GSM8K_FILES = {"base": "results/gsm8k_base_test_summary.json",
-               "base_4bit": "results/gsm8k_base_4bit_test_summary.json"}
+GSM8K_FILES = {"base": "results/gsm8k/gsm8k_base_test_summary.json",
+               "base_4bit": "results/gsm8k/gsm8k_base_4bit_test_summary.json"}
 LM_EVAL_FOLDERS = {"base": "results/lm_eval_base", "base_4bit": "results/lm_eval_base_4bit"}
 
 # Each benchmark: (chart label, lm-eval task name, which lm-eval score we use, random-guessing accuracy)
