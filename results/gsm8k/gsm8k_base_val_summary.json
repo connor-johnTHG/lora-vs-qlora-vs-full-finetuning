@@ -1,7 +1,7 @@
 {
   "run": "base",
   "split": "val",
-  "correct": 21,
-  "total": 50,
-  "accuracy": 0.42
+  "correct": 235,
+  "total": 500,
+  "accuracy": 0.47
 }

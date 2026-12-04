@@ -1,0 +1,7 @@
+{
+  "run": "lora_pilot",
+  "split": "val",
+  "correct": 238,
+  "total": 500,
+  "accuracy": 0.476
+}

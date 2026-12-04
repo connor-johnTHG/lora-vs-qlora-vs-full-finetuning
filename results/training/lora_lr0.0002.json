@@ -1,0 +1,14 @@
+{
+  "method": "lora",
+  "run": "lora_lr0.0002",
+  "learning_rate": 0.0002,
+  "epochs": 2,
+  "steps": 250,
+  "effective_batch_size": 16,
+  "trainable_params": 8798208,
+  "total_params": 502830976,
+  "first_loss": 0.6997707262635231,
+  "final_loss": 0.4108569175004959,
+  "train_minutes": 5.226739684740703,
+  "peak_gpu_memory_gb": 3.7601256370544434
+}

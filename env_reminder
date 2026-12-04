@@ -1,0 +1,2 @@
+source /cs/shr/cs445/miniconda3/bin/activate
+conda activate env445gpu

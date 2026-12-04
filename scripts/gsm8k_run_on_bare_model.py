@@ -1,21 +1,36 @@
 import json
 import re
 import torch
+import os
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
-SPLIT = "test"      # "val" or "test"
+MODEL_PATH = "Qwen/Qwen2.5-0.5B"   # base model, or a full fine-tuning checkpoint folder
+ADAPTER = "checkpoints/lora_lr0.0002"                     # path to a LoRA/QLoRA adapter folder, or None
+SPLIT = "val"      # "val" or "test"
 LIMIT = None         # number of problems (None = all)
 LOAD_4BIT = False  # True for the 4-bit baseline
-RUN_NAME = "base"  # "base" or "base_4bit", used to name the results files
+RUN_NAME = "lora_lr0.0002"  # "base" or "base_4bit", used to name the results files
 
-tokenizer = AutoTokenizer.from_pretrained("Qwen/Qwen2.5-0.5B")
+import os
+# Stop before evaluating if these results already exist, so nothing gets overwritten
+if os.path.exists(f"results/gsm8k/gsm8k_{RUN_NAME}_{SPLIT}_summary.json"):
+    raise SystemExit(f"Results for '{RUN_NAME}' on {SPLIT} already exist. Change RUN_NAME or rename the old files first.")
+
+tokenizer = AutoTokenizer.from_pretrained(MODEL_PATH)
 if LOAD_4BIT:
     # store the model's weights in 4 bits to save memory (QLORA)
     quant = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.bfloat16)
-    model = AutoModelForCausalLM.from_pretrained("Qwen/Qwen2.5-0.5B", quantization_config=quant, device_map="cuda")
+    model = AutoModelForCausalLM.from_pretrained(MODEL_PATH, quantization_config=quant, device_map="cuda")
 else:
     # normal model: 16 bit weights moved onto gpu
-    model = AutoModelForCausalLM.from_pretrained("Qwen/Qwen2.5-0.5B", dtype=torch.bfloat16).to("cuda")
+    model = AutoModelForCausalLM.from_pretrained(MODEL_PATH, dtype=torch.bfloat16).to("cuda")
+
+# Step 2: if we're testing a LoRA/QLoRA model, attach its trained adapter on top
+if ADAPTER:
+    from peft import PeftModel
+    model = PeftModel.from_pretrained(model, ADAPTER)   # attach the trained LoRA/QLoRA adapter
+    if not LOAD_4BIT:
+        model = model.merge_and_unload()   # fold A×B into the weights so generation runs at normal speed (LoRA only)
 
 # load the problems from splits
 problems = [json.loads(line) for line in open(f"splits/{SPLIT}.jsonl")][:LIMIT]
