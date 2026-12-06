@@ -1,0 +1,7 @@
+{
+  "run": "lora_lr0.0002",
+  "split": "val",
+  "correct": 251,
+  "total": 500,
+  "accuracy": 0.502
+}
