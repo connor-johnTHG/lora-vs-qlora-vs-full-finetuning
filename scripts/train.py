@@ -16,7 +16,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
 # ----- Settings: change these for each run -----
 METHOD = "lora"          # "full", "lora", or "qlora"
-LEARNING_RATE = 2e-4     # LoRA/QLoRA usually 1e-4 to 2e-4; full fine-tuning usually 1e-5 to 2e-5
+LEARNING_RATE = 5e-4     # LoRA/QLoRA usually 1e-4 to 2e-4; full fine-tuning usually 1e-5 to 2e-5
 EPOCHS = 2
 MAX_STEPS = None         # set to e.g. 100 for a quick pilot run (None = train for all EPOCHS)
 
@@ -28,6 +28,8 @@ MAX_LENGTH = 384         # longest problem + solution we keep, in tokens
 LORA_RANK = 16
 LORA_ALPHA = 32
 SEED = 42
+random.seed(SEED)
+torch.manual_seed(SEED)
 
 RUN_NAME = f"{METHOD}_r{LORA_RANK}_lr{LEARNING_RATE}" + ("_pilot" if MAX_STEPS else "")
 
@@ -35,8 +37,6 @@ RUN_NAME = f"{METHOD}_r{LORA_RANK}_lr{LEARNING_RATE}" + ("_pilot" if MAX_STEPS e
 if os.path.exists(f"checkpoints/{RUN_NAME}") or os.path.exists(f"results/training/{RUN_NAME}.json"):
     raise SystemExit(f"'{RUN_NAME}' already exists. Change the settings or rename the old run first.")
 
-random.seed(SEED)
-torch.manual_seed(SEED)
 
 # ----- 1. Load the model for the chosen method -----
 tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
