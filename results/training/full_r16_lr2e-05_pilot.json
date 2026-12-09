@@ -1,0 +1,14 @@
+{
+  "method": "full",
+  "run": "full_r16_lr2e-05_pilot",
+  "learning_rate": 2e-05,
+  "epochs": 2,
+  "steps": 100,
+  "effective_batch_size": 16,
+  "trainable_params": 494032768,
+  "total_params": 494032768,
+  "first_loss": 0.6964001342654228,
+  "final_loss": 0.574990215152502,
+  "train_minutes": 2.23769770860672,
+  "peak_gpu_memory_gb": 10.637369155883789
+}

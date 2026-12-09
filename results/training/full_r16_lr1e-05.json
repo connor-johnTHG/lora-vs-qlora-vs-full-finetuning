@@ -1,0 +1,14 @@
+{
+  "method": "full",
+  "run": "full_r16_lr1e-05",
+  "learning_rate": 1e-05,
+  "epochs": 2,
+  "steps": 250,
+  "effective_batch_size": 16,
+  "trainable_params": 494032768,
+  "total_params": 494032768,
+  "first_loss": 0.7196230076253414,
+  "final_loss": 0.3151334412395954,
+  "train_minutes": 5.78558870156606,
+  "peak_gpu_memory_gb": 10.639890670776367
+}
