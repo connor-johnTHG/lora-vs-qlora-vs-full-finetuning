@@ -4,12 +4,12 @@ import torch
 import os
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
-MODEL_PATH = "checkpoints/full_r16_lr2e-05"   # base model, or a full fine-tuning checkpoint folder
+MODEL_PATH = "checkpoints/full_r16_lr5e-06"   # base model, or a full fine-tuning checkpoint folder
 ADAPTER = None                  # path to a LoRA/QLoRA adapter folder, or None
+LOAD_4BIT = False  # True for the 4-bit baseline
 SPLIT = "val"      # "val" or "test"
 LIMIT = None         # number of problems (None = all)
-LOAD_4BIT = False  # True for the 4-bit baseline
-RUN_NAME = "full_lr2e-05"  # "base" or "base_4bit", used to name the results files
+RUN_NAME = "full_lr5e-06"  # "base" or "base_4bit", used to name the results files
 
 import os
 # Stop before evaluating if these results already exist, so nothing gets overwritten

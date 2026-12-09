@@ -1,0 +1,7 @@
+{
+  "run": "full_lr5e-06",
+  "split": "val",
+  "correct": 237,
+  "total": 500,
+  "accuracy": 0.474
+}

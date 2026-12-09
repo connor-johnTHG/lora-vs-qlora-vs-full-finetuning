@@ -16,7 +16,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
 # ----- Settings: change these for each run -----
 METHOD = "full"          # "full", "lora", or "qlora"
-LEARNING_RATE = 1e-5     # LoRA/QLoRA usually 1e-4 to 2e-4; full fine-tuning usually 1e-5 to 2e-5
+LEARNING_RATE = 5e-6     # LoRA/QLoRA usually 1e-4 to 2e-4; full fine-tuning usually 1e-5 to 2e-5
 EPOCHS = 2
 MAX_STEPS = None        # set to e.g. 100 for a quick pilot run (None = train for all EPOCHS)
 
