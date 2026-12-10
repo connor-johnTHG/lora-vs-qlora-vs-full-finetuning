@@ -1,0 +1,43 @@
+{
+  "results": {
+    "winogrande": {
+      "name": "winogrande",
+      "alias": "winogrande",
+      "sample_len": 1267,
+      "acc,none": 0.5722178374112076,
+      "acc_stderr,none": 0.013905134013840005
+    },
+    "hellaswag": {
+      "name": "hellaswag",
+      "alias": "hellaswag",
+      "sample_len": 10042,
+      "acc,none": 0.39294961163114916,
+      "acc_stderr,none": 0.004874076250521185,
+      "acc_norm,none": 0.501593308105955,
+      "acc_norm_stderr,none": 0.0049897560769567775
+    },
+    "arc_easy": {
+      "name": "arc_easy",
+      "alias": "arc_easy",
+      "sample_len": 2376,
+      "acc,none": 0.6548821548821548,
+      "acc_stderr,none": 0.009755139387151892,
+      "acc_norm,none": 0.5997474747474747,
+      "acc_norm_stderr,none": 0.010053550119896153
+    }
+  },
+  "n-samples": {
+    "winogrande": {
+      "original": 1267,
+      "effective": 1267
+    },
+    "hellaswag": {
+      "original": 10042,
+      "effective": 10042
+    },
+    "arc_easy": {
+      "original": 2376,
+      "effective": 2376
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "run": "base_4bit",
+  "split": "val",
+  "correct": 149,
+  "total": 500,
+  "accuracy": 0.298
+}

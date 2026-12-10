@@ -1,0 +1,14 @@
+{
+  "method": "qlora",
+  "run": "qlora_r16_lr0.0005",
+  "learning_rate": 0.0005,
+  "epochs": 2,
+  "steps": 250,
+  "effective_batch_size": 16,
+  "trainable_params": 8798208,
+  "total_params": 323917696,
+  "first_loss": 0.6989451386034489,
+  "final_loss": 0.3778146017342806,
+  "train_minutes": 6.604646162192027,
+  "peak_gpu_memory_gb": 3.833563804626465
+}

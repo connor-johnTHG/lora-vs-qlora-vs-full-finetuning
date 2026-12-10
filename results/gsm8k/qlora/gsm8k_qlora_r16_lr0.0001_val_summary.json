@@ -1,0 +1,7 @@
+{
+  "run": "qlora_r16_lr0.0001",
+  "split": "val",
+  "correct": 208,
+  "total": 500,
+  "accuracy": 0.416
+}
