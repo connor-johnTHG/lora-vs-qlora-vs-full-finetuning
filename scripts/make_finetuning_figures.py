@@ -71,12 +71,14 @@ def plot_validation(scores):
     accuracies = [base, base_4bit] + [accuracy for trials in scores.values() for _, accuracy in trials]
     ax.set_xscale("log")
     ax.set_xticks(ticks, [format_rate(rate) for rate in ticks])
+    if len(ticks) > 10:
+        plt.setp(ax.get_xticklabels(), rotation=35, ha="right", rotation_mode="anchor")
     ax.set_xlim(ticks[0] / 1.3, ticks[-1] * 1.3)
     ax.set_ylim(max(0, min(accuracies) - 0.05), max(accuracies) + 0.08)
     ax.yaxis.set_major_formatter(PercentFormatter(xmax=1, decimals=0))
     ax.set(xlabel="Learning rate (log scale)", ylabel="Validation accuracy",
            title="GSM8K validation by learning rate")
-    ax.legend(frameon=False, loc="upper left", ncols=2)
+    ax.legend(frameon=False, loc="lower left" if len(ticks) > 10 else "upper left", ncols=2)
     ax.grid(axis="y", alpha=0.24)
     ax.spines[["top", "right"]].set_visible(False)
     fig.savefig(FIGURES / "learning_rate_sweep.png", dpi=220)
