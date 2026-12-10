@@ -1,7 +1,7 @@
 import json
 import re
 import torch
-import os
+from pathlib import Path
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
 MODEL_PATH = "checkpoints/full_r16_lr5e-06"   # base model, or a full fine-tuning checkpoint folder
@@ -9,11 +9,15 @@ ADAPTER = None                  # path to a LoRA/QLoRA adapter folder, or None
 LOAD_4BIT = False  # True for the 4-bit baseline
 SPLIT = "val"      # "val" or "test"
 LIMIT = None         # number of problems (None = all)
-RUN_NAME = "full_lr5e-06"  # "base" or "base_4bit", used to name the results files
+METHOD = "full"     # "base", "full", "lora", or "qlora"
+RUN_NAME = "full_lr5e-06"  # Used to name the result files
 
-import os
+RESULTS_DIR = Path("results/gsm8k") / METHOD
+OUTPUT_NAME = f"gsm8k_{RUN_NAME}_{SPLIT}"
+SUMMARY_PATH = RESULTS_DIR / f"{OUTPUT_NAME}_summary.json"
+
 # Stop before evaluating if these results already exist, so nothing gets overwritten
-if os.path.exists(f"results/gsm8k/gsm8k_{RUN_NAME}_{SPLIT}_summary.json"):
+if SUMMARY_PATH.exists():
     raise SystemExit(f"Results for '{RUN_NAME}' on {SPLIT} already exist. Change RUN_NAME or rename the old files first.")
 
 tokenizer = AutoTokenizer.from_pretrained(MODEL_PATH)
@@ -76,10 +80,11 @@ for i, p in enumerate(problems):
 print(f"\nAccuracy: {correct}/{len(problems)} = {correct / len(problems):.3f}")
 
 # save every answer, and a summary with the accuracy
-with open(f"results/gsm8k/gsm8k_{RUN_NAME}_{SPLIT}.jsonl", "w") as f:
+RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+with (RESULTS_DIR / f"{OUTPUT_NAME}.jsonl").open("w") as f:
     for r in results:
         f.write(json.dumps(r) + "\n")
 
-with open(f"results/gsm8k/gsm8k_{RUN_NAME}_{SPLIT}_summary.json", "w") as f:
+with SUMMARY_PATH.open("w") as f:
     json.dump({"run": RUN_NAME, "split": SPLIT, "correct": correct,
                "total": len(problems), "accuracy": correct / len(problems)}, f, indent=2)

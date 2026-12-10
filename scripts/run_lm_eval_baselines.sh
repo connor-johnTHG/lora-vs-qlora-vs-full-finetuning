@@ -8,7 +8,7 @@
 python -m lm_eval --model hf \
   --model_args pretrained=Qwen/Qwen2.5-0.5B,dtype=bfloat16 \
   --tasks winogrande,hellaswag,arc_easy --batch_size 16 \
-  --output_path results/lm_eval_base
+  --output_path results/lm_eval/base
 
 # 4-bit model (NF4). Newer transformers versions don't accept 4-bit options
 # on the lm-eval command line, so this script loads the model in Python first.

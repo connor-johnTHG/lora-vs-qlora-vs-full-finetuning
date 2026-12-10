@@ -18,6 +18,6 @@ output = lm_eval.simple_evaluate(model=lm, tasks=["winogrande", "hellaswag", "ar
 
 # Print the same table as before, and save the scores
 print(make_table(output))
-os.makedirs("results/lm_eval_base_4bit", exist_ok=True)
-with open("results/lm_eval_base_4bit/results.json", "w") as f:
+os.makedirs("results/lm_eval/base_4bit", exist_ok=True)
+with open("results/lm_eval/base_4bit/results.json", "w") as f:
     json.dump({"results": output["results"], "n-samples": output["n-samples"]}, f, indent=2)

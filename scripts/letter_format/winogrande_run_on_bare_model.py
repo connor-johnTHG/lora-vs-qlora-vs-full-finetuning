@@ -11,7 +11,7 @@ SPLIT = "validation"
 LIMIT = None
 
 MODEL_NAME = "Qwen/Qwen2.5-0.5B"
-RESULTS_DIR = Path(__file__).resolve().parent / "results"
+RESULTS_DIR = Path(__file__).resolve().parents[2] / "results" / "letter_format"
 BYTES_PER_MIB = 1024**2
 CHOICE_LETTERS = "AB"
 
@@ -101,7 +101,7 @@ def run_baseline(tokenizer, choice_token_ids, problems, split, weight_bits, devi
     }
 
     # Write one prediction per line and save the totals in a separate summary file
-    RESULTS_DIR.mkdir(exist_ok=True)
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     output_name = f"winogrande_{run_name}_{split}"
     if limited:
         output_name += f"_first_{len(problems)}"

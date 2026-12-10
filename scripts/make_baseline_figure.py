@@ -1,14 +1,17 @@
 import glob
 import json
+from pathlib import Path
+
 import matplotlib
 matplotlib.use("Agg")  # save to a file instead of opening a window (we're on a remote machine)
 import matplotlib.pyplot as plt
 
 # ----- Where each baseline's results live -----
 # GSM8K comes from our own script; the other three come from lm-eval.
-GSM8K_FILES = {"base": "results/gsm8k/gsm8k_base_test_summary.json",
-               "base_4bit": "results/gsm8k/gsm8k_base_4bit_test_summary.json"}
-LM_EVAL_FOLDERS = {"base": "results/lm_eval_base", "base_4bit": "results/lm_eval_base_4bit"}
+GSM8K_FILES = {"base": "results/gsm8k/base/gsm8k_base_test_summary.json",
+               "base_4bit": "results/gsm8k/base/gsm8k_base_4bit_test_summary.json"}
+LM_EVAL_FOLDERS = {"base": "results/lm_eval/base", "base_4bit": "results/lm_eval/base_4bit"}
+FIGURE_PATH = Path("results/figures/baseline_lm_eval_figure.png")
 
 # Each benchmark: (chart label, lm-eval task name, which lm-eval score we use, random-guessing accuracy)
 # acc_norm adjusts for answer length (standard for HellaSwag and ARC); WinoGrande only has acc.
@@ -79,5 +82,6 @@ ax.yaxis.grid(True, color="#e7e7e7", linewidth=0.8)
 ax.set_axisbelow(True)
 
 plt.tight_layout()
-plt.savefig("results/baseline_lm_eval_figure.png", dpi=200)
-print("\nSaved results/baseline_lm_eval_figure.png")
+FIGURE_PATH.parent.mkdir(parents=True, exist_ok=True)
+plt.savefig(FIGURE_PATH, dpi=200)
+print(f"\nSaved {FIGURE_PATH}")
