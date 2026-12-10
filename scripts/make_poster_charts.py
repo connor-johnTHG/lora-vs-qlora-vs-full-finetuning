@@ -1,7 +1,8 @@
-# Makes the three poster charts from our saved results (no typed-in numbers).
+# Makes the four poster charts from our saved results (no typed-in numbers).
 #   Training info:   results/training/<run>.json         (lr, final_loss, method)
 #   Val accuracy:    results/gsm8k/<any subfolder>/gsm8k_<run>_val_summary.json
 #   Base model:      results/gsm8k/<any subfolder>/gsm8k_base_val_summary.json
+#   4-bit chart:     gsm8k_base(_4bit)_test_summary.json + results/lm_eval_base(_4bit)/ JSONs
 # Run from the repo folder:  python scripts/make_poster_charts.py
 import glob
 import json
@@ -199,6 +200,87 @@ fig.text(0.01, 0.955, "Bold, circled = best run.   Plain = lowest-loss run.",
 fig.subplots_adjust(left=0.13, right=0.98, top=0.83, bottom=0.15, wspace=0.1)
 plt.savefig(f"{OUT}/loss_vs_accuracy.png", dpi=300)
 plt.close(fig)
+
+
+# ---------- Chart 4: base model before training, normal vs. 4-bit (test sets) ----------
+def newest(pattern):
+    # newest matching file, or None (lm-eval may leave several results files)
+    hits = glob.glob(pattern, recursive=True)
+    return max(hits, key=os.path.getmtime) if hits else None
+
+
+def lm_eval_scores(folder_names):
+    # try each possible folder name (results were reorganized into results/lm_eval/<run>/)
+    path = None
+    for folder_name in folder_names:
+        path = newest(f"results/**/{folder_name}/**/*.json")
+        if path:
+            break
+    if path is None:
+        return None
+    print("   using", path)
+    data = load(path)
+    res = data.get("results", data)  # some files keep scores under "results"
+    return {"ARC-Easy": res["arc_easy"]["acc_norm,none"] * 100,
+            "HellaSwag": res["hellaswag"]["acc_norm,none"] * 100,
+            "WinoGrande": res["winogrande"]["acc,none"] * 100}
+
+
+gsm_normal = newest("results/gsm8k/**/gsm8k_base_test_summary.json")
+gsm_4bit = newest("results/gsm8k/**/gsm8k_base_4bit_test_summary.json")
+lm_normal = lm_eval_scores(["lm_eval/base", "lm_eval_base"])
+lm_4bit = lm_eval_scores(["lm_eval/base_4bit", "lm_eval_base_4bit"])
+
+missing = [name for name, found in [("gsm8k_base_test_summary.json", gsm_normal),
+                                    ("gsm8k_base_4bit_test_summary.json", gsm_4bit),
+                                    ("a JSON in results/lm_eval/base/", lm_normal),
+                                    ("a JSON in results/lm_eval/base_4bit/", lm_4bit)]
+           if not found]
+if missing:
+    print("\nSkipping the 4-bit chart. Could not find:")
+    for name in missing:
+        print("   -", name)
+    print("   lm-eval JSONs found anywhere in results/:")
+    for p in glob.glob("results/**/*.json", recursive=True):
+        if "lm_eval" in p or "results_" in os.path.basename(p):
+            print("     ", p)
+else:
+    normal = {"GSM8K": load(gsm_normal)["accuracy"] * 100, **lm_normal}
+    quant = {"GSM8K": load(gsm_4bit)["accuracy"] * 100, **lm_4bit}
+    chance = {"GSM8K": None, "ARC-Easy": 25, "HellaSwag": 25, "WinoGrande": 50}
+    bench = list(normal)
+    print("\nBase model on test sets (normal vs. 4-bit):")
+    for b in bench:
+        print(f"  {b:11} {normal[b]:5.1f}  {quant[b]:5.1f}")
+
+    # normal = LoRA's blue (LoRA trains on the normal model), 4-bit = QLoRA's green
+    # (QLoRA trains on the 4-bit model). To use other colors, change these two lines.
+    DARK = COLORS["lora"]
+    LIGHT = COLORS["qlora"]
+    fig, ax = plt.subplots(figsize=(CHART_WIDTH, CHART_WIDTH * 0.68))
+    w = 0.38
+    for i, b in enumerate(bench):
+        for j, (vals, color) in enumerate([(normal, DARK), (quant, LIGHT)]):
+            xi = i + (j - 0.5) * (w + 0.03)
+            ax.bar(xi, vals[b], width=w, color=color, zorder=2)
+            ax.text(xi, vals[b] + 1, f"{vals[b]:.1f}", ha="center", fontsize=17, color=INK)
+        if chance[b]:
+            ax.plot([i - 0.45, i + 0.45], [chance[b]] * 2, ":", color=INK, linewidth=2.2, zorder=3)
+    ax.set_xticks(range(len(bench)))
+    ax.set_xticklabels(bench, fontsize=19)
+    ax.set_ylim(0, 70)
+    ax.set_ylabel("Test accuracy (%)")
+    # key along the top, like the other charts
+    from matplotlib.patches import Patch
+    from matplotlib.lines import Line2D
+    handles = [Patch(color=DARK, label="Normal (16-bit)"), Patch(color=LIGHT, label="4-bit"),
+               Line2D([], [], linestyle=":", color=INK, linewidth=2.2, label="Random guessing")]
+    ax.legend(handles=handles, frameon=False, ncol=3, fontsize=17, loc="lower left", bbox_to_anchor=(0, 1.0),
+              handlelength=1.4, columnspacing=1.2)
+    style(ax)
+    fig.subplots_adjust(left=0.12, right=0.99, top=0.88, bottom=0.1)
+    plt.savefig(f"{OUT}/base_4bit_comparison.png", dpi=300)
+    plt.close(fig)
 
 
 # ---------- Chart 3: memory and time for each method's best val run ----------

@@ -10,13 +10,17 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import PercentFormatter
 
 
+# Bigger text so the charts stay readable when printed on the poster
+plt.rcParams.update({"font.size": 15, "axes.titlesize": 17, "axes.labelsize": 16,
+                     "xtick.labelsize": 14, "ytick.labelsize": 14, "legend.fontsize": 13})
+
 RESULTS = Path("results")
 GSM8K = RESULTS / "gsm8k"
 FIGURES = RESULTS / "figures"
 METHODS = {
     "lora": ("LoRA", "#257DE0", "o"),
-    "qlora": ("QLoRA", "#F47230", "s"),
-    "full": ("Full fine-tuning", "#197651", "^"),
+    "qlora": ("QLoRA", "#1A9E77", "^"),             # green, same as the poster
+    "full": ("Full fine-tuning", "#F47230", "s"),   # orange, same as the poster
 }
 
 
@@ -53,7 +57,7 @@ def load_training_runs():
 
 
 def plot_validation(scores):
-    fig, ax = plt.subplots(figsize=(8.2, 4.5), layout="constrained")
+    fig, ax = plt.subplots(figsize=(8.3, 5.8), layout="constrained")
     base = read_json(GSM8K / "base" / "gsm8k_base_val_summary.json")["accuracy"]
     base_4bit = read_json(GSM8K / "base" / "gsm8k_base_4bit_val_summary.json")["accuracy"]
     ax.axhline(base, linestyle="--", color="#69717C", label=f"BF16 base ({base:.1%})")
@@ -61,25 +65,33 @@ def plot_validation(scores):
     for method, trials in scores.items():
         label, color, marker = METHODS[method]
         rates, accuracies = zip(*trials)
-        ax.plot(rates, accuracies, color=color, marker=marker, label=label, linewidth=1.6)
+        ax.plot(rates, accuracies, color=color, marker=marker, label=label, linewidth=2.2,
+                markersize=8)
+        # QLoRA is the lowest line, so its labels go underneath; the others go on top.
+        # That keeps QLoRA 2.5e-5 and full fine-tuning 2e-5 from overlapping.
+        offset = (0, -17) if method == "qlora" else (0, 9)
         for rate, accuracy in trials:
-            ax.annotate(f"{accuracy:.1%}", (rate, accuracy), xytext=(0, 8),
-                        textcoords="offset points", ha="center", color="#333333", fontsize=8,
+            ax.annotate(f"{accuracy:.1%}", (rate, accuracy), xytext=offset,
+                        textcoords="offset points", ha="center", color="#333333", fontsize=11,
                         bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.0})
 
-    ticks = sorted({rate for trials in scores.values() for rate, _ in trials})
+    # Label every learning rate we tested, turned sideways so close ones
+    # (like 2e-5 and 2.5e-5) don't print on top of each other.
+    all_rates = sorted({rate for trials in scores.values() for rate, _ in trials})
+    ticks = all_rates
     accuracies = [base, base_4bit] + [accuracy for trials in scores.values() for _, accuracy in trials]
     ax.set_xscale("log")
-    ax.set_xticks(ticks, [format_rate(rate) for rate in ticks])
-    ax.set_xlim(ticks[0] / 1.3, ticks[-1] * 1.3)
-    ax.set_ylim(max(0, min(accuracies) - 0.05), max(accuracies) + 0.08)
+    ax.set_xticks(ticks, [format_rate(rate) for rate in ticks], rotation=90, fontsize=12)
+    ax.minorticks_off()
+    ax.set_xlim(all_rates[0] / 1.5, all_rates[-1] * 1.5)
+    ax.set_ylim(max(0, min(accuracies) - 0.05), max(accuracies) + 0.12)
     ax.yaxis.set_major_formatter(PercentFormatter(xmax=1, decimals=0))
     ax.set(xlabel="Learning rate (log scale)", ylabel="Validation accuracy",
            title="GSM8K validation by learning rate")
     ax.legend(frameon=False, loc="upper left", ncols=2)
     ax.grid(axis="y", alpha=0.24)
     ax.spines[["top", "right"]].set_visible(False)
-    fig.savefig(FIGURES / "learning_rate_sweep.png", dpi=220)
+    fig.savefig(FIGURES / "learning_rate_sweep.png", dpi=300)
     plt.close(fig)
 
 
@@ -92,7 +104,7 @@ def plot_loss_vs_validation(scores, runs):
                    label=label, s=60, zorder=3)
         for loss, (rate, accuracy) in zip(losses, trials):
             ax.annotate(format_rate(rate), (loss, accuracy), xytext=(6, 5),
-                        textcoords="offset points", color="#333333", fontsize=8)
+                        textcoords="offset points", color="#333333", fontsize=11)
 
     ax.set(xlabel="Final training loss", ylabel="Validation accuracy",
            title="GSM8K validation accuracy vs. final training loss")
@@ -117,7 +129,7 @@ def plot_training_cost(scores, runs):
         values = [runs[key][field] for key in leaders]
         bars = ax.barh(range(len(values)), values, color=[METHODS[method][1] for method in methods],
                        height=0.52)
-        ax.bar_label(bars, fmt="%.2f", padding=4, fontsize=9)
+        ax.bar_label(bars, fmt="%.2f", padding=4, fontsize=12)
         ax.set(xlabel=label, xlim=(0, max(values) * 1.23))
         ax.grid(axis="x", alpha=0.24)
         ax.set_axisbelow(True)
