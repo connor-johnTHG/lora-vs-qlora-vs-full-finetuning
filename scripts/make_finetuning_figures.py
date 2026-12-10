@@ -7,6 +7,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
 from matplotlib.ticker import PercentFormatter
 
 
@@ -21,6 +22,11 @@ METHODS = {
     "lora": ("LoRA", "#257DE0", "o"),
     "qlora": ("QLoRA", "#1A9E77", "^"),             # green, same as the poster
     "full": ("Full fine-tuning", "#F47230", "s"),   # orange, same as the poster
+}
+ORIGINAL_RATES = {
+    "lora": {1e-4, 2e-4, 5e-4},
+    "qlora": {1e-4, 2e-4, 5e-4},
+    "full": {5e-6, 1e-5, 2e-5, 5e-5},
 }
 
 
@@ -62,14 +68,19 @@ def plot_validation(scores):
     base_4bit = read_json(GSM8K / "base" / "gsm8k_base_4bit_val_summary.json")["accuracy"]
     ax.axhline(base, linestyle="--", color="#69717C", label=f"BF16 base ({base:.1%})")
     ax.axhline(base_4bit, linestyle=":", color="#69717C", label=f"4-bit base ({base_4bit:.1%})")
+    has_added_trials = False
     for method, trials in scores.items():
         label, color, marker = METHODS[method]
         rates, accuracies = zip(*trials)
-        ax.plot(rates, accuracies, color=color, marker=marker, label=label, linewidth=2.2,
-                markersize=8)
-        # QLoRA is the lowest line, so its labels go underneath; the others go on top.
-        # That keeps QLoRA 2.5e-5 and full fine-tuning 2e-5 from overlapping.
-        offset = (0, -17) if method == "qlora" else (0, 9)
+        original_indices = [index for index, rate in enumerate(rates) if rate in ORIGINAL_RATES[method]]
+        ax.plot(rates, accuracies, color=color, marker=marker, markevery=original_indices,
+                label=label, linewidth=1.6)
+        added = [(rate, accuracy) for rate, accuracy in trials if rate not in ORIGINAL_RATES[method]]
+        if added:
+            has_added_trials = True
+            added_rates, added_accuracies = zip(*added)
+            ax.plot(added_rates, added_accuracies, color=color, marker=marker, linestyle="none",
+                    markerfacecolor="white", markeredgewidth=1.5, zorder=3)
         for rate, accuracy in trials:
             ax.annotate(f"{accuracy:.1%}", (rate, accuracy), xytext=offset,
                         textcoords="offset points", ha="center", color="#333333", fontsize=11,
@@ -81,14 +92,21 @@ def plot_validation(scores):
     ticks = all_rates
     accuracies = [base, base_4bit] + [accuracy for trials in scores.values() for _, accuracy in trials]
     ax.set_xscale("log")
-    ax.set_xticks(ticks, [format_rate(rate) for rate in ticks], rotation=90, fontsize=12)
-    ax.minorticks_off()
-    ax.set_xlim(all_rates[0] / 1.5, all_rates[-1] * 1.5)
-    ax.set_ylim(max(0, min(accuracies) - 0.05), max(accuracies) + 0.12)
+    ax.set_xticks(ticks, [format_rate(rate) for rate in ticks])
+    if len(ticks) > 10:
+        plt.setp(ax.get_xticklabels(), rotation=35, ha="right", rotation_mode="anchor")
+    ax.set_xlim(ticks[0] / 1.3, ticks[-1] * 1.3)
+    ax.set_ylim(max(0, min(accuracies) - 0.05), max(accuracies) + 0.08)
     ax.yaxis.set_major_formatter(PercentFormatter(xmax=1, decimals=0))
     ax.set(xlabel="Learning rate (log scale)", ylabel="Validation accuracy",
            title="GSM8K validation by learning rate")
-    ax.legend(frameon=False, loc="upper left", ncols=2)
+    methods_legend = ax.legend(frameon=False, loc="lower left" if has_added_trials else "upper left", ncols=2)
+    if has_added_trials:
+        ax.add_artist(methods_legend)
+        trial_markers = [Line2D([], [], linestyle="none", marker="o", color="#444444",
+                                markerfacecolor=face, label=label)
+                         for face, label in (("#444444", "Original trial"), ("white", "Added trial"))]
+        ax.legend(handles=trial_markers, frameon=False, loc="upper right", ncols=2, fontsize=9)
     ax.grid(axis="y", alpha=0.24)
     ax.spines[["top", "right"]].set_visible(False)
     fig.savefig(FIGURES / "learning_rate_sweep.png", dpi=300)
