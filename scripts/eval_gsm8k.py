@@ -4,13 +4,15 @@ import torch
 from pathlib import Path
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
-MODEL_PATH = "checkpoints/full_r16_lr5e-06"   # base model, or a full fine-tuning checkpoint folder
-ADAPTER = None                  # path to a LoRA/QLoRA adapter folder, or None
+# python scripts/eval_gsm8k.py
+
+MODEL_PATH = "Qwen/Qwen2.5-0.5B"   # base model, or a full fine-tuning checkpoint folder
+ADAPTER = "checkpoints/lora_r16_lr1e-05"                # path to a LoRA/QLoRA adapter folder, or None
 LOAD_4BIT = False  # True for the 4-bit baseline
 SPLIT = "val"      # "val" or "test"
 LIMIT = None         # number of problems (None = all)
-METHOD = "full"     # "base", "full", "lora", or "qlora"
-RUN_NAME = "full_lr5e-06"  # Used to name the result files
+METHOD = "lora"     # "base", "full", "lora", or "qlora"
+RUN_NAME = "lora_r16_lr1e-05"  # Used to name the result files
 
 RESULTS_DIR = Path("results/gsm8k") / METHOD
 OUTPUT_NAME = f"gsm8k_{RUN_NAME}_{SPLIT}"

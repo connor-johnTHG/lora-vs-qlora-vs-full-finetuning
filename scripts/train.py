@@ -1,5 +1,5 @@
 """
-train.py - fine-tunes Qwen2.5-0.5B on our 2,000 GSM8K training problems
+train.py - fine-tunes Qwen2.5-0.5B on GSM8K training problems
 with full fine-tuning, LoRA, or QLoRA. Run from the repo's top folder:
 
     python scripts/train.py
@@ -15,9 +15,10 @@ from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
 
 # ----- Settings: change these for each run -----
-METHOD = "full"          # "full", "lora", or "qlora"
-LEARNING_RATE = 5e-6     # LoRA/QLoRA usually 1e-4 to 2e-4; full fine-tuning usually 1e-5 to 2e-5
+METHOD = "lora"          # "full", "lora", or "qlora"
+LEARNING_RATE = 1e-5     # our best on val: LoRA 2.5e-5, QLoRA 1e-4, full fine-tuning 2.5e-6
 EPOCHS = 2
+TRAIN_FILE = "splits/train.jsonl"   # 2,000 problems. Use "splits/train_full.jsonl" (~6,973) for the data-size check
 MAX_STEPS = None        # set to e.g. 100 for a quick pilot run (None = train for all EPOCHS)
 
 # Kept the same for all three methods so the comparison is fair
@@ -31,7 +32,9 @@ SEED = 42
 random.seed(SEED)
 torch.manual_seed(SEED)
 
-RUN_NAME = f"{METHOD}_r{LORA_RANK}_lr{LEARNING_RATE}" + ("_pilot" if MAX_STEPS else "")
+RUN_NAME = (f"{METHOD}_r{LORA_RANK}_lr{LEARNING_RATE}"
+            + ("_alldata" if TRAIN_FILE != "splits/train.jsonl" else "")  # keeps all-data runs separate
+            + ("_pilot" if MAX_STEPS else ""))
 
 # Stop before training if this run name was already used, so nothing gets overwritten
 if os.path.exists(f"checkpoints/{RUN_NAME}") or os.path.exists(f"results/training/{RUN_NAME}.json"):
@@ -84,7 +87,7 @@ def strip_calculator_notes(solution):
     return re.sub(r"<<[^>]*>>", "", solution)
 
 examples = []
-for line in open("splits/train.jsonl"):
+for line in open(TRAIN_FILE):
     p = json.loads(line)
     prompt = f"Question: {p['question']}\nAnswer:"            # same prompt format as our evaluation
     answer = " " + strip_calculator_notes(p["answer"]) + tokenizer.eos_token  # end token teaches it to stop
@@ -163,6 +166,7 @@ print(f"Saved model to {save_path}")
 os.makedirs("results/training", exist_ok=True)
 with open(f"results/training/{RUN_NAME}.json", "w") as f:
     json.dump({"method": METHOD, "run": RUN_NAME, "learning_rate": LEARNING_RATE, "epochs": EPOCHS,
+               "train_file": TRAIN_FILE, "train_examples": len(examples),
                "steps": step, "effective_batch_size": BATCH_SIZE * GRAD_ACCUM,
                "trainable_params": trainable, "total_params": total,
                "first_loss": sum(losses[:GRAD_ACCUM * 10]) / len(losses[:GRAD_ACCUM * 10]),
