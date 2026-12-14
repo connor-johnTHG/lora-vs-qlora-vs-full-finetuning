@@ -1,0 +1,12 @@
+{
+  "run": "full_r16_lr2.5e-06",
+  "split": "test",
+  "correct": 474,
+  "total": 1319,
+  "accuracy": 0.3593631539044731,
+  "model_path": "checkpoints/full_r16_lr2.5e-06",
+  "adapter": null,
+  "load_4bit": false,
+  "gpu_name": "NVIDIA RTX A2000 12GB",
+  "peak_gpu_memory_allocated_gib": 0.9445843696594238
+}

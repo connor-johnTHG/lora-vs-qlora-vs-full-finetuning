@@ -1,3 +1,4 @@
+import argparse
 import json
 import re
 import torch
@@ -14,6 +15,18 @@ LIMIT = None         # number of problems (None = all)
 METHOD = "lora"     # "base", "full", "lora", or "qlora"
 RUN_NAME = "lora_r16_lr1e-05"  # Used to name the result files
 
+parser = argparse.ArgumentParser()
+parser.add_argument("--model-path", default=MODEL_PATH)
+parser.add_argument("--adapter", default=ADAPTER, help="Adapter path, or an empty string for a standalone model")
+parser.add_argument("--load-4bit", action="store_true", default=LOAD_4BIT)
+parser.add_argument("--split", choices=("val", "test"), default=SPLIT)
+parser.add_argument("--limit", type=int, default=LIMIT)
+parser.add_argument("--method", choices=("base", "full", "lora", "qlora"), default=METHOD)
+parser.add_argument("--run-name", default=RUN_NAME)
+args = parser.parse_args()
+MODEL_PATH, ADAPTER, LOAD_4BIT = args.model_path, args.adapter or None, args.load_4bit
+SPLIT, LIMIT, METHOD, RUN_NAME = args.split, args.limit, args.method, args.run_name
+
 RESULTS_DIR = Path("results/gsm8k") / METHOD
 OUTPUT_NAME = f"gsm8k_{RUN_NAME}_{SPLIT}"
 SUMMARY_PATH = RESULTS_DIR / f"{OUTPUT_NAME}_summary.json"
@@ -22,6 +35,8 @@ SUMMARY_PATH = RESULTS_DIR / f"{OUTPUT_NAME}_summary.json"
 if SUMMARY_PATH.exists():
     raise SystemExit(f"Results for '{RUN_NAME}' on {SPLIT} already exist. Change RUN_NAME or rename the old files first.")
 
+torch.cuda.init()
+torch.cuda.reset_peak_memory_stats()
 tokenizer = AutoTokenizer.from_pretrained(MODEL_PATH)
 if LOAD_4BIT:
     # store the model's weights in 4 bits to save memory (QLORA)
@@ -78,6 +93,10 @@ for i, p in enumerate(problems):
         print(answer.split("Question")[0].strip())
         print("PRED:", pred, "GOLD:", gold)
 
+torch.cuda.synchronize()
+peak_gib = torch.cuda.max_memory_allocated() / 1024**3
+print(f"Peak GPU memory allocated: {peak_gib:.3f} GiB")
+
 # print the accuracy of the model
 print(f"\nAccuracy: {correct}/{len(problems)} = {correct / len(problems):.3f}")
 
@@ -89,4 +108,7 @@ with (RESULTS_DIR / f"{OUTPUT_NAME}.jsonl").open("w") as f:
 
 with SUMMARY_PATH.open("w") as f:
     json.dump({"run": RUN_NAME, "split": SPLIT, "correct": correct,
-               "total": len(problems), "accuracy": correct / len(problems)}, f, indent=2)
+               "total": len(problems), "accuracy": correct / len(problems),
+               "model_path": MODEL_PATH, "adapter": ADAPTER, "load_4bit": LOAD_4BIT,
+               "gpu_name": torch.cuda.get_device_name(),
+               "peak_gpu_memory_allocated_gib": peak_gib}, f, indent=2)

@@ -1,0 +1,24 @@
+{
+  "run": "full_r16_lr2.5e-06",
+  "model_path": "checkpoints/full_r16_lr2.5e-06",
+  "adapter": null,
+  "load_4bit": false,
+  "batch_size": 16,
+  "gpu_name": "NVIDIA RTX A2000 12GB",
+  "peak_gpu_memory_allocated_gib": 1.398672103881836,
+  "results": {
+    "winogrande": {
+      "name": "winogrande",
+      "alias": "winogrande",
+      "sample_len": 1267,
+      "acc,none": 0.5580110497237569,
+      "acc_stderr,none": 0.013957584079108864
+    }
+  },
+  "n-samples": {
+    "winogrande": {
+      "original": 1267,
+      "effective": 1267
+    }
+  }
+}

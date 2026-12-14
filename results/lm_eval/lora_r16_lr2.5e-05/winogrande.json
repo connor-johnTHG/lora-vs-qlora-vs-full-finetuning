@@ -1,0 +1,24 @@
+{
+  "run": "lora_r16_lr2.5e-05",
+  "model_path": "Qwen/Qwen2.5-0.5B",
+  "adapter": "checkpoints/lora_r16_lr2.5e-05",
+  "load_4bit": false,
+  "batch_size": 16,
+  "gpu_name": "NVIDIA RTX A2000 12GB",
+  "peak_gpu_memory_allocated_gib": 1.398672103881836,
+  "results": {
+    "winogrande": {
+      "name": "winogrande",
+      "alias": "winogrande",
+      "sample_len": 1267,
+      "acc,none": 0.5674822415153907,
+      "acc_stderr,none": 0.013923911578623853
+    }
+  },
+  "n-samples": {
+    "winogrande": {
+      "original": 1267,
+      "effective": 1267
+    }
+  }
+}
