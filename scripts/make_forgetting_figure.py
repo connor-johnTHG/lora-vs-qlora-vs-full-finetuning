@@ -117,58 +117,92 @@ if not changes:
     raise SystemExit("No final model has all its results yet.")
 
 # ----- 3. Draw -----
-# Instead of 12 error bars, each benchmark gets one gray band = +/-2 standard errors
-# (the largest of the three methods). A bar inside the band is no real change.
-fig, ax = plt.subplots(figsize=(CHART_WIDTH, CHART_WIDTH * 0.76))
+# Left: math, as real before -> after scores. Right: forgetting, as changes with noise bands.
+from matplotlib.patches import Patch
 methods = list(changes)
+fig, (axm, axf) = plt.subplots(1, 2, figsize=(CHART_WIDTH, CHART_WIDTH * 0.66),
+                               gridspec_kw={"width_ratios": [1, 2.0], "wspace": 0.42})
+for ax in (axm, axf):
+    ax.tick_params(labelsize=13)
+
+# --- Left: GSM8K before vs. after ---
+for i, m in enumerate(methods):
+    before = starts["4bit" if m == "qlora" else "normal"]["GSM8K"][0]
+    after = before + changes[m]["GSM8K"][0]
+    axm.bar(i - 0.2, before, width=0.38, color="#c9c9c9", zorder=2)
+    axm.bar(i + 0.2, after, width=0.38, color=COLORS[m], zorder=2)
+    # "before" value inside the top of the gray bar, "after" value above the colored bar
+    axm.text(i - 0.2, before - 1.0, f"{before:.1f}", ha="center", va="top", fontsize=10,
+             color="#444444", rotation=90)
+    if starts["normal"]["GSM8K"][0] - 4 < after < starts["normal"]["GSM8K"][0]:
+        # just under the dashed line: write the value inside the bar so it doesn't sit on the line
+        axm.text(i + 0.2, after - 1.0, f"{after:.1f}", ha="center", va="top", fontsize=11,
+                 fontweight="bold", color="white", rotation=90)
+    else:
+        axm.text(i + 0.2, after + 0.6, f"{after:.1f}", ha="center", va="bottom", fontsize=12,
+                 fontweight="bold", color=INK)
+normal_start = starts["normal"]["GSM8K"][0]
+end_x = len(methods) - 0.5
+axm.hlines(normal_start, -0.5, end_x, color=INK, linestyle="--", linewidth=1.4, zorder=3)
+if starts["4bit"] and "qlora" in methods:
+    axm.hlines(starts["4bit"]["GSM8K"][0], -0.5, end_x, color=INK, linestyle=":", linewidth=1.8,
+               zorder=3)
+# label each line at its right end, past the last bar
+axm.text(end_x + 0.06, normal_start, "16-bit", ha="left", va="center", fontsize=11, color=INK)
+if starts["4bit"] and "qlora" in methods:
+    axm.text(end_x + 0.06, starts["4bit"]["GSM8K"][0], "4-bit", ha="left", va="center",
+             fontsize=11, color=INK)
+axm.set_xlim(-0.5, end_x + 0.68)
+axm.set_xticks(range(len(methods)))
+axm.set_xticklabels([NAMES[m] for m in methods], fontsize=12)
+axm.set_ylim(0, 50)
+axm.set_ylabel("GSM8K test accuracy (%)", fontsize=14)
+axm.set_title("Math learned", fontsize=16, fontweight="bold", pad=40)
+axm.text(0.5, 1.02, "gray = before, color = after\nlines = untrained model", transform=axm.transAxes,
+         ha="center", va="bottom", fontsize=10.5, color=MUTED, linespacing=1.4)
+axm.spines[["top", "right"]].set_visible(False)
+
+# --- Right: forgetting on the three general benchmarks ---
+FB = BENCH[1:]
 w = 0.8 / len(methods)
-for i, b in enumerate(BENCH):
+for i, b in enumerate(FB):
     band = 2 * max(changes[m][b][1] for m in methods)
-    ax.fill_between([i - 0.46, i + 0.46], -band, band, color="#e9e9e9", zorder=1, linewidth=0)
-
+    axf.fill_between([i - 0.46, i + 0.46], -band, band, color="#e9e9e9", zorder=1, linewidth=0)
 for j, m in enumerate(methods):
-    xs = [i + (j - (len(methods) - 1) / 2) * w for i in range(len(BENCH))]
-    vals = [changes[m][b][0] for b in BENCH]
-    ax.bar(xs, vals, width=w * 0.9, color=COLORS[m], label=NAMES[m], zorder=2)
-    for x, b, v in zip(xs, BENCH, vals):
+    xs = [i + (j - (len(methods) - 1) / 2) * w for i in range(len(FB))]
+    vals = [changes[m][b][0] for b in FB]
+    axf.bar(xs, vals, width=w * 0.9, color=COLORS[m], label=NAMES[m], zorder=2)
+    for x, b, v in zip(xs, FB, vals):
         real = abs(v) > 2 * max(changes[mm][b][1] for mm in methods)   # outside the gray band
-        ax.text(x, v + (0.35 if v >= 0 else -0.35), f"{v:+.1f}", ha="center",
-                va="bottom" if v >= 0 else "top", fontsize=15 if real else 12,
-                fontweight="bold" if real else "normal", color=INK if real else "#8a8a8a", zorder=4)
-
-ax.axhline(0, color=INK, linewidth=1.6, zorder=3)
-ax.axvline(0.5, color="#bbbbbb", linewidth=1.2, linestyle="--", zorder=1)
-ax.set_xticks(range(len(BENCH)))
-ax.set_xticklabels(["GSM8K (math)", "ARC-Easy", "HellaSwag", "WinoGrande"])
-# starting scores under each benchmark name (normal base, and 4-bit base for QLoRA)
-for i, b in enumerate(BENCH):
+        axf.text(x, v + (0.25 if v >= 0 else -0.25), f"{v:+.1f}", ha="center",
+                 va="bottom" if v >= 0 else "top", fontsize=13 if real else 11,
+                 fontweight="bold" if real else "normal", color=INK if real else "#8a8a8a", zorder=4)
+axf.axhline(0, color=INK, linewidth=1.6, zorder=3)
+axf.set_xticks(range(len(FB)))
+axf.set_xticklabels(FB, fontsize=13)
+for i, b in enumerate(FB):   # starting scores under each benchmark
     line = f"start {starts['normal'][b][0]:.1f}%"
     if starts["4bit"] and "qlora" in methods:
         line += f"\n(4-bit {starts['4bit'][b][0]:.1f}%)"
-    ax.text(i, -0.1, line, transform=ax.get_xaxis_transform(), ha="center", va="top",
-            fontsize=13, color=MUTED)
-ax.text(1.5, -0.3, "Start = % of questions the model answered correctly before fine-tuning",
-        transform=ax.get_xaxis_transform(), ha="center", va="top", fontsize=13,
-        color=MUTED, style="italic")
-
-ax.text(0, 1.01, "Learned", transform=ax.get_xaxis_transform(), ha="center", fontsize=16,
-        fontweight="bold", color=INK)
-ax.text(2, 1.01, "Forgot?  (below start = forgetting)", transform=ax.get_xaxis_transform(),
-        ha="center", fontsize=16, fontweight="bold", color=INK)
-highest = max(v for m in changes for v, e in changes[m].values())
-lowest = min(min(v, -2 * e) for m in changes for v, e in changes[m].values())
-ax.set_ylim(min(lowest, 0) - 1.5, highest + 2)
-ax.yaxis.set_major_locator(plt.MultipleLocator(5))
-# the 0 line is the starting model, so label it that way on the axis
-ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: "start" if v == 0 else f"{v:+.0f}"))
-ax.set_ylabel("Change vs. starting model (points)")
-from matplotlib.patches import Patch
-handles = ax.get_legend_handles_labels()[0] + [Patch(color="#e9e9e9", label="within noise")]
-ax.legend(handles=handles, frameon=False, ncol=4, fontsize=15, loc="lower left",
-          bbox_to_anchor=(-0.02, 1.08), handlelength=1.2, columnspacing=1.0, handletextpad=0.4)
-ax.spines[["top", "right"]].set_visible(False)
-ax.set_axisbelow(True)
-fig.subplots_adjust(left=0.15, right=0.99, top=0.82, bottom=0.25)
+    axf.text(i, -0.13, line, transform=axf.get_xaxis_transform(), ha="center", va="top",
+             fontsize=11, color=MUTED)
+highest = max(changes[m][b][0] for m in methods for b in FB)
+lowest = min(min(changes[m][b][0], -2 * changes[m][b][1]) for m in methods for b in FB)
+axf.set_ylim(min(lowest, 0) - 1, highest + 1.5)
+axf.yaxis.set_major_locator(plt.MultipleLocator(2))
+axf.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: "start" if v == 0 else f"{v:+.0f}"))
+axf.set_ylabel("Change vs. start (points)", fontsize=14)
+axf.set_title("Forgetting (general skills)", fontsize=16, fontweight="bold", pad=40)
+axf.text(0.5, 1.02, "below start = forgot\n ", transform=axf.transAxes, ha="center",
+         va="bottom", fontsize=11, color=MUTED)
+handles = axf.get_legend_handles_labels()[0] + [Patch(color="#e9e9e9", label="within noise")]
+fig.legend(handles=handles, frameon=False, ncol=4, fontsize=13, loc="upper center",
+           bbox_to_anchor=(0.52, 1.0), handlelength=1.2, columnspacing=1.0)
+axf.spines[["top", "right"]].set_visible(False)
+axf.set_axisbelow(True)
+fig.text(0.5, 0.015, "Start = % of questions answered correctly before fine-tuning "
+         "(QLoRA starts from the 4-bit model)", ha="center", fontsize=11, color=MUTED, style="italic")
+fig.subplots_adjust(left=0.09, right=0.99, top=0.74, bottom=0.22)
 
 os.makedirs("results/figures", exist_ok=True)
 plt.savefig("results/figures/learning_vs_forgetting.png", dpi=300)
