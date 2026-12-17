@@ -55,3 +55,14 @@ To look at the datasets before running the model, use `python explore_data.py`. 
 - [lm-eval](results/lm_eval/) — ARC-Easy, HellaSwag, and WinoGrande scores grouped by model run.
 - [Letter-format evaluations](results/letter_format/) — multiple-choice predictions and summaries.
 - [Training logs](results/training/) — run settings, loss, runtime, and GPU memory.
+
+
+## How we used AI
+
+We used ai as a coding and explanation assistant throughout the project.
+
+- **Code:** help writing and debugging the training, evaluation, and plotting scripts (for example `train.py`, `scripts/eval_gsm8k.py`, the lm-eval runner, and the figure scripts), including fixing errors.
+- **Explanations:** help understanding LoRA, QLoRA, NF4 quantization, and evaluation metrics further.
+- **Poster and presentation:** suggestions on poster layout.
+
+The experiments, training runs, hyperparameter choices, and conclusions are our own. We ran every experiment ourselves on the lab GPU, and all numbers come from our saved results.
